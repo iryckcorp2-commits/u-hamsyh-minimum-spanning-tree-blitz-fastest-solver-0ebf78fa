@@ -20,7 +20,9 @@ jobs:
       - name: Write wallet keypair
         env:
           MAKEFUN_WALLET_JSON: ${{ secrets.MAKEFUN_WALLET_JSON }}
-        run: printf '%s' "$MAKEFUN_WALLET_JSON" > wallet.json
+        run: |
+          printf '%s' "$MAKEFUN_WALLET_JSON" > wallet.json
+          chmod 600 wallet.json
       - name: Run entry locally
         run: |
           out=$(printf '4 5\n0 1 1\n1 2 2\n2 3 3\n0 3 10\n0 2 4\n' | python3 main.py)
