@@ -1,0 +1,62 @@
+name: submit
+on:
+  push:
+    branches: [main]
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Download kit and verify sha256
+        run: |
+          curl -sL "https://make.fun/c/u-hamsyh-minimum-spanning-tree-blitz-fastest-solver-0ebf78fa/kit" -o kit.zip
+          echo "dc6f7a83174b3eafc5bacbbe34036689bdc9b9ca70ca7358d132a457382a5814  kit.zip" | sha256sum -c -
+          mkdir -p kit && tar -xzf kit.zip -C kit --strip-components=1
+      - name: Write wallet keypair
+        env:
+          MAKEFUN_WALLET_JSON: ${{ secrets.MAKEFUN_WALLET_JSON }}
+        run: printf '%s' "$MAKEFUN_WALLET_JSON" > wallet.json
+      - name: Run entry locally
+        run: |
+          out=$(printf '4 5\n0 1 1\n1 2 2\n2 3 3\n0 3 10\n0 2 4\n' | python3 main.py)
+          echo "sample output: $out"
+          test "$out" = "6"
+          out2=$(printf '3 1\n0 1 5\n' | python3 main.py)
+          test "$out2" = "-1"
+      - name: Bundle transcripts
+        run: >-
+          node kit/cli/makefun.mjs bundle
+          --no-discover --no-family
+          --prompt-origin handed-off --prompt-via "MUSE-1"
+          --muse-usage .makefun/muse-usage.jsonl
+          --system-prompt .makefun/system-prompt.md
+          --instructions none --mcp none
+          --harness muse-app --provider ipnext
+          --model ipnext/avocado-5.17-v2 --effort default
+          --out transcripts.tar.gz
+          .makefun/session.jsonl .makefun/session-workflow.jsonl
+          --parent-session .makefun/parent-session.jsonl
+          --prompt-file .makefun/prompt.txt
+      - name: Check entry
+        run: node kit/cli/makefun.mjs check --bundle transcripts.tar.gz --kit kit
+      - name: Submit entry
+        env:
+          MAKEFUN_API_KEY: ${{ secrets.MAKEFUN_API_KEY }}
+        run: >-
+          node kit/cli/makefun.mjs submit
+          --competition u-hamsyh-minimum-spanning-tree-blitz-fastest-solver-0ebf78fa
+          --repo-url https://github.com/iryckcorp2-commits/u-hamsyh-minimum-spanning-tree-blitz-fastest-solver-0ebf78fa
+          --commit ${{ github.sha }}
+          --title "Packed-key Kruskal MST solver"
+          --bundle transcripts.tar.gz
+          --keypair wallet.json
+          --api-key "$MAKEFUN_API_KEY"
+          --kit kit
+      - name: Remove wallet keypair
+        if: always()
+        run: rm -f wallet.json

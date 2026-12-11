@@ -1,0 +1,3 @@
+Ambil MST Blitz $2 setelah Phone Dies selesai
+
+Build the MST Blitz make.fun entry (u-hamsyh-minimum-spanning-tree-blitz-fastest-solver-0ebf78fa): exact MST solver, Python main.py reading one graph from stdin and printing the MST total weight or -1. Free bounty only, never pay a fee. Follow the makefun_bounty_submit skill and the proven Phone Dies recipe; stop before push/submit for Leo's named approval.
